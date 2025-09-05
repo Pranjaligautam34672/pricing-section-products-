@@ -1,0 +1,558 @@
+{% comment %}
+Dynamic Package Selector Section (with real products)
+{% endcomment %}
+<section class="package-selector page-width" id="choose-section">
+  {% if section.settings.end_date != blank %}
+  {% assign end_date = section.settings.end_date | date: "%Y-%m-%dT%H:%M:%S" %}
+
+  <div class="package-timer">
+    <span id="countdown-{{ section.id }}" class="badge-timer"></span>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      // Shopify now outputs safe ISO date format
+      var endDate = new Date("{{ end_date }}").getTime();
+      var countdownEl = document.getElementById("countdown-{{ section.id }}");
+
+      function updateCountdown() {
+        var now = new Date().getTime();
+        var distance = endDate - now;
+
+        if (distance < 0) {
+          countdownEl.innerHTML = "⏰ Sale ended!";
+          clearInterval(timer);
+          return;
+        }
+
+        var days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        var hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        var minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        var seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+        if (days > 0) {
+          countdownEl.innerHTML = "⏰ Sale ends in " + days + "d " +
+            (hours < 10 ? "0" : "") + hours + ":" +
+            (minutes < 10 ? "0" : "") + minutes + ":" +
+            (seconds < 10 ? "0" : "") + seconds;
+        } else {
+          countdownEl.innerHTML = "⏰ Sale ends in " +
+            (hours < 10 ? "0" : "") + hours + ":" +
+            (minutes < 10 ? "0" : "") + minutes + ":" +
+            (seconds < 10 ? "0" : "") + seconds;
+        }
+      }
+
+      var timer = setInterval(updateCountdown, 1000);
+      updateCountdown();
+    });
+  </script>
+
+  <style>
+    .package-timer {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0;
+    }
+
+    .badge-timer {
+      background: linear-gradient(90deg, #fff4f4, #ffeaea);
+      color: #b80000;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      display: inline-block;
+    }
+
+    section.package-selector.page-width {
+      padding-block: 60px;
+    }
+  </style>
+  {% endif %}
+
+
+
+  <!-- Heading -->
+
+  <section class="package-section ">
+    <div class="package-heading">
+      <h2>{{ section.settings.heading }}</h2>
+      <p>{{ section.settings.subheading }}</p>
+    </div>
+
+    <!-- Packages -->
+    <div class="package-grid">
+      {% for block in section.blocks %}
+      {% assign product = all_products[block.settings.product] %}
+      {% if product %}
+      <div class="package-card {% if forloop.first %}selected{% endif %}" data-price="{{ product.price | money }}"
+        data-product="{{ block.settings.product }}">
+
+        {% if block.settings.badge != blank %}
+        <span class="package-badge package-badge--{{ block.settings.badge_style }}">{{ block.settings.badge }}</span>
+        {% endif %}
+
+
+        <div class="part-container">
+          <div class="part1">
+            <!-- Product Title -->
+            <h3>{{ product.title }}</h3>
+
+            <!-- Subtitle -->
+            <p class="package-subtitle">{{ block.settings.subtitle }}</p>
+          </div>
+
+          <div class="part-two">
+            <!-- Product Price -->
+            <div class="package-price">
+              <span class="price-discounted">{{ product.price | money }}</span>
+              {% if product.compare_at_price > product.price %}
+              <span class="price-original">{{ product.compare_at_price | money }}</span>
+              {% endif %}
+            </div>
+
+
+
+            <!-- Savings -->
+            {% if product.compare_at_price > product.price %}
+            <div class="price-savings">
+              Save {{ product.compare_at_price | minus: product.price | money }}
+              ({{ 100 | times: product.compare_at_price | minus: product.price | divided_by: product.compare_at_price |
+              round }}% off)
+            </div>
+            {% endif %}
+
+            <!-- Per Unit -->
+            <p class="package-unit">
+              {% if block.settings.per_unit != blank %}
+              {{ block.settings.per_unit }}
+              {% else %}
+              {{ product.price | money }} per unit
+              {% endif %}
+            </p>
+
+            <!-- Features -->
+            <ul class="package-features">
+              {% for i in (1..3) %}
+              {% assign feature = "feature_" | append: i %}
+              {% if block.settings[feature] != blank %}
+              <li>✔ {{ block.settings[feature] }}</li>
+              {% endif %}
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+
+        <div class="package-selected">✓ Selected</div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- Add to Cart -->
+    <div class="package-cart">
+      <button id="package-add-cart" class="btn-primary" data-product="{{ section.blocks[0].settings.product }}">
+        Add to Cart - <span id="package-price">{{ all_products[section.blocks[0].settings.product].price | money
+          }}</span>
+      </button>
+      
+      <div class="package-icons">
+        <span>✔ 30-Day Guarantee</span>
+        <span>✔ Free Shipping</span>
+        <span>✔ Dentist Approved</span>
+      </div>
+      <div class="package-secure">
+        🔒 Secure checkout - SSL encrypted <br>
+        <small>{{ section.settings.trust_text }}</small>
+      </div>
+    </div>
+  </section>
+
+  {% schema %}
+  {
+  "name": "Package Selector",
+  "settings": [
+  { "type": "text", "id": "timer_text", "label": "Countdown Timer Text", "default": "Sale ends in 23:38:57" },
+  { "type": "text", "id": "heading", "label": "Heading", "default": "Choose Your Package" },
+  { "type": "text", "id": "subheading", "label": "Subheading", "default": "The more you buy, the more you save" },
+  { "type": "text", "id": "trust_text", "label": "Trust Text", "default": "Join 12,847+ customers who trust Get Smiley"
+  },
+  {
+  "type": "text",
+  "id": "end_date",
+  "label": "Countdown End Date (YYYY-MM-DD HH:MM:SS)"
+  }
+  ,
+  ],
+  "blocks": [
+  {
+  "type": "package",
+  "name": "Package",
+  "settings": [
+  { "type": "product", "id": "product", "label": "Select Product" },
+  { "type": "text", "id": "subtitle", "label": "Subtitle", "default": "Try it risk-free" },
+  { "type": "text", "id": "per_unit", "label": "Per Unit Price", "default": "$34.99 per tube" },
+  { "type": "text", "id": "feature_1", "label": "Feature 1", "default": "Free worldwide shipping" },
+  { "type": "text", "id": "feature_2", "label": "Feature 2", "default": "30-day money-back guarantee" },
+  { "type": "text", "id": "feature_3", "label": "Feature 3" },
+  { "type": "text", "id": "badge", "label": "Badge Text"},
+  { "type": "select", "id": "badge_style", "label": "Badge Style", "options": [
+  { "value": "purple", "label": "Purple (Most Popular)" },
+  { "value": "orange", "label": "Orange (Best Value)" },
+  { "value": "blue", "label": "Blue (Try It)" }
+  ], "default": "purple" }
+  ]
+  }
+  ],
+  "presets": [
+  {
+  "name": "Package Selector",
+  "category": "Product"
+  }
+  ]
+  }
+  {% endschema %}
+
+  {% javascript %}
+  document.addEventListener("DOMContentLoaded", () => {
+  const cards = document.querySelectorAll(".package-card");
+  const addCartBtn = document.getElementById("package-add-cart");
+  const priceSpan = document.getElementById("package-price");
+
+  cards.forEach(card => {
+  card.addEventListener("click", () => {
+  cards.forEach(c => c.classList.remove("selected"));
+  card.classList.add("selected");
+
+  priceSpan.textContent = card.dataset.price;
+  addCartBtn.setAttribute("data-product", card.dataset.product);
+  });
+  });
+  });
+  {% endjavascript %}
+
+
+
+ <script>
+document.addEventListener('DOMContentLoaded', function () {
+  const cards = document.querySelectorAll('.package-card');
+  const addToCartBtn = document.getElementById('package-add-cart');
+  const priceDisplay = document.getElementById('package-price');
+
+  // ✅ Function to handle selection
+  function selectCard($this) {
+    // Remove 'selected' from all
+    cards.forEach(c => c.classList.remove('selected'));
+
+    // Add 'selected' to clicked
+    $this.classList.add('selected');
+
+    // Update button + price
+    const selectedProduct = $this.getAttribute('data-product');
+    const selectedPrice = $this.getAttribute('data-price');
+
+    addToCartBtn.setAttribute('data-product', selectedProduct);
+    priceDisplay.innerText = selectedPrice;
+  }
+
+  // Click handler for cards
+  cards.forEach(card => {
+    card.addEventListener('click', () => {
+      selectCard(card); // pass clicked card
+    });
+  });
+
+  // ✅ By default, select the first card using same function
+  if (cards.length > 0) {
+    selectCard(cards[0]);
+  }
+
+  // Add to cart logic
+  addToCartBtn.addEventListener('click', function () {
+    const handle = this.getAttribute('data-product');
+    const formData = {
+      items: [{
+        quantity: 1,
+        id: null
+      }]
+    };
+
+    fetch(`/products/${handle}.js`)
+      .then(response => response.json())
+      .then(product => {
+        formData.items[0].id = product.variants[0].id;
+
+        return fetch('/cart/add.js', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(formData)
+        });
+      })
+      .then(response => {
+        if (response.ok) {
+          window.location.href = '/cart';
+        } else {
+          return response.json().then(err => {
+            alert('Error adding to cart: ' + err.description);
+          });
+        }
+      })
+      .catch(error => {
+        alert('Something went wrong: ' + error.message);
+      });
+  });
+});
+</script>
+
+
+
+
+  <style>
+    .package-heading {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .package-grid {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .package-card {
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      padding: 20px;
+      width: 280px;
+      cursor: pointer;
+      text-align: center;
+      position: relative;
+      transition: 0.3s;
+    }
+
+    .package-card.selected {
+      border-color: #8902DB;
+    }
+
+    .package-badge {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .package-badge--purple {
+      background: #8902DB;
+    }
+
+    .package-badge--orange {
+      background: #ff6b35;
+    }
+
+    .package-badge--blue {
+      background: #0077ff;
+    }
+
+    .package-price {
+      font-size: 22px;
+      font-weight: 700;
+      color: #8902DB;
+    }
+
+    .price-original {
+      text-decoration: line-through;
+      margin-left: 8px;
+      color: #999;
+    }
+
+    .package-subtitle {
+      font-size: 12px;
+      color: #666;
+      margin-top: -5px;
+    }
+
+    .price-savings {
+      font-size: 14px;
+      color: #28a745;
+      font-weight: 600;
+      margin-top: 5px;
+    }
+
+    .package-unit {
+      font-size: 13px;
+      color: #555;
+      margin-top: 2px;
+    }
+
+    .package-features {
+      list-style: none;
+      margin: 10px 0 0 0;
+      padding: 0;
+    }
+
+    .package-features li {
+      font-size: 12px;
+      color: #000;
+      margin: 4px 0;
+    }
+
+    .package-selected {
+      background: #f7f1ff;
+      padding: 5px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .package-card.selected .package-selected {
+      display: block;
+    }
+
+    .package-cart {
+      text-align: center;
+      margin-top: 30px;
+    }
+
+    .btn-primary {
+      background: #8902DB;
+      color: #fff;
+      padding: 12px 25px;
+      border-radius: 30px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+
+    .package-icons {
+      margin-top: 10px;
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .package-secure {
+      margin-top: 20px;
+      font-size: 14px;
+      color: #444;
+    }
+
+    .package-secure {
+      margin-top: 20px;
+      font-size: 14px;
+      color: #444;
+      background: #F9FAFB;
+      max-width: 420px;
+      margin: 0 auto;
+      padding-block: 20px;
+      border-radius: 20px;
+      margin-top: 20px;
+    }
+
+    .package-heading h2 {
+      font-size: 26px;
+      font-weight: 700;
+      padding-top: 10px;
+    }
+
+    .package-card {
+      transition: transform 0.3s ease, border-color 0.3s ease;
+      /* smooth animation */
+    }
+
+    .package-card.selected {
+      border-color: #8902DB;
+      transform: scale(1.05);
+      /* zoom effect */
+    }
+
+    .package-grid h3 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+
+    @media(max-width:767px) {
+      ul.package-features {
+        display: none;
+      }
+
+      span.price-original {
+        font-size: 12px;
+      }
+
+      .package-unit {
+        font-size: 10px !important;
+        color: #555;
+        margin-top: 2px;
+        padding: 0px;
+        margin: 0px;
+      }
+
+      .package-subtitle {
+        font-size: 10px;
+        color: #666;
+        margin-top: -5px;
+      }
+
+      .package-grid h3 {
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .part-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .package-selected {
+
+        font-size: 10px;
+
+      }
+
+      .price-savings {
+        font-size: 10px;
+        color: #28a745;
+        font-weight: 600;
+        margin-top: 0px;
+      }
+
+      .package-price {
+        font-size: 16px;
+        font-weight: 700;
+        color: #8902DB;
+
+      }
+
+      .package-card {
+        width: 310px;
+      }
+
+      .package-icons {
+        font-size: 10px;
+      }
+
+      .btn-primary {
+        background: #fe6300;
+        width: 90%;
+      }
+
+      .package-badge {
+        font-size: 10px;
+
+      }
+    }
+  </style>
